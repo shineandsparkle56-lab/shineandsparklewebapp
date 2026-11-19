@@ -2,8 +2,7 @@ import { useState, useEffect } from "react";
 import { useLocation } from "wouter";
 import {
   Package, ShoppingBag, Tag, ImageIcon, BarChart3, Printer, Settings, Sparkles, LogOut, Gift, Package2, Receipt, IndianRupee,
-} from "lucide-react";
-import { ProductsTab }   from "../components/admin/ProductsTab";
+} from "lucide-react";import { ProductsTab }   from "../components/admin/ProductsTab";
 import { OrdersTab }     from "../components/admin/OrdersTab";
 import { CategoriesTab } from "../components/admin/CategoriesTab";
 import { SettingsTab }   from "../components/admin/SettingsTab";
@@ -15,17 +14,19 @@ import { ReferralsTab } from "../components/admin/ReferralsTab";
 import { ComboBoxesTab } from "../components/admin/ComboBoxesTab";
 import { BillingTab }   from "../components/admin/BillingTab";
 import { PriceSetupTab } from "../components/admin/PriceSetupTab";
+import { PromptsTab }    from "../components/admin/PromptsTab";
 import { AnimatePresence, motion } from "framer-motion";
 import { CheckCircle2, X } from "lucide-react";
 import { useToast } from "../hooks/useToast";
 
-type Tab = "products" | "orders" | "categories" | "post" | "report" | "label" | "settings" | "festivals" | "referrals" | "combos" | "billing" | "prices";
+type Tab = "products" | "orders" | "categories" | "post" | "report" | "label" | "settings" | "festivals" | "referrals" | "combos" | "billing" | "prices" | "prompts";
 
 const TABS: { id: Tab; icon: React.ElementType; label: string }[] = [
   { id: "products",   icon: Package,       label: "Products"    },
   { id: "orders",     icon: ShoppingBag,   label: "Orders"      },
   { id: "billing",    icon: Receipt,       label: "Billing"     },
   { id: "prices",     icon: IndianRupee,   label: "Prices"      },
+  { id: "prompts",    icon: Sparkles,      label: "Prompts"     },
   { id: "categories", icon: Tag,           label: "Categories"  },
   { id: "post",       icon: ImageIcon,     label: "Post"        },
   { id: "report",     icon: BarChart3,     label: "Report"      },
@@ -99,6 +100,7 @@ export function AdminPanel() {
         {activeTab === "orders"     && <OrdersTab />}
         {activeTab === "billing"    && <BillingTab />}
         {activeTab === "prices"     && <PriceSetupTab />}
+        {activeTab === "prompts"    && <PromptsTab />}
         {activeTab === "categories" && <CategoriesTab />}
         {activeTab === "post"       && <PostEditor />}
         {activeTab === "report"     && <ReportTab />}
