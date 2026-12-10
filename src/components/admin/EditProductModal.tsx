@@ -176,6 +176,32 @@ function VariantRow({ variant, productName, onChange, onRemove }: VariantRowProp
           </p>
         )}
       </div>
+      {/* Sizes for this variant */}
+      <div>
+        <label className="text-[11px] font-semibold text-gray-500 uppercase tracking-wide block mb-1">
+          Sizes for this variant <span className="text-gray-300 font-normal normal-case">(comma separated, e.g. S,M,L,XL or 2.4,2.6,2.8)</span>
+        </label>
+        <input
+          type="text"
+          value={(variant.sizes ?? []).join(",")}
+          onChange={(e) => {
+            const raw = e.target.value;
+            const sizes = raw ? raw.split(",").map((s) => s.trim()).filter(Boolean) : [];
+            onChange({ ...variant, sizes });
+          }}
+          placeholder="Leave blank if no sizes for this variant"
+          className="w-full text-sm px-3 py-2 rounded-xl border border-gray-200 focus:outline-none focus:ring-2 focus:ring-[#9B6FD1]/20 focus:border-[#9B6FD1]"
+        />
+        {(variant.sizes ?? []).length > 0 && (
+          <div className="flex flex-wrap gap-1.5 mt-2">
+            {variant.sizes!.map((s) => (
+              <span key={s} className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-[#F3EEFB] text-[#9B6FD1] border border-[#9B6FD1]/20">
+                {s}
+              </span>
+            ))}
+          </div>
+        )}
+      </div>
     </div>
   );
 }

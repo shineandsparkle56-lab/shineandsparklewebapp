@@ -5,6 +5,7 @@ export interface ProductVariant {
   stock: number;
   price?: number;
   color?: string;   // hex color for the swatch dot e.g. "#C9A96E" (Gold), "#C0C0C0" (Silver)
+  sizes?: string[]; // available sizes for THIS variant e.g. ["S","M","L"] or ["2.4","2.6"]
 }
 
 /** Convenience getter — first image of the variant (used as swatch/cover) */

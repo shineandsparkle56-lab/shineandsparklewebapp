@@ -31,6 +31,7 @@ export interface CartItem {
   variantId?: string;
   variantLabel?: string;
   variantImage?: string;
+  selectedSize?: string;    // chosen size (from variant.sizes or product.sizes)
   // ── Combo box fields — only set when itemType === "combo" ──
   itemType?:      "regular" | "combo";
   comboBoxId?:    number;
@@ -39,12 +40,13 @@ export interface CartItem {
   comboSlots?:    ComboBoxSlot[];  // the N chosen products
 }
 
-// Unique key for a cart item
-export function cartItemKey(item: Pick<CartItem, "product" | "variantId" | "itemType" | "comboBoxId">) {
+// Unique key for a cart item — includes size so same variant in different sizes = separate items
+export function cartItemKey(item: Pick<CartItem, "product" | "variantId" | "itemType" | "comboBoxId" | "selectedSize">) {
   if (item.itemType === "combo" && item.comboBoxId !== undefined) {
     return `combo__${item.comboBoxId}__${Date.now()}`;
   }
-  return item.variantId ? `${item.product.id}__${item.variantId}` : String(item.product.id);
+  const base = item.variantId ? `${item.product.id}__${item.variantId}` : String(item.product.id);
+  return item.selectedSize ? `${base}__${item.selectedSize}` : base;
 }
 
 // Stable key for removing a combo item (uses comboCartKey stored on the item)
@@ -61,7 +63,7 @@ declare module "../context/CartContext" {
 
 interface CartContextType {
   cart: CartItem[];
-  addToCart: (product: Product, variantId?: string) => boolean;
+  addToCart: (product: Product, variantId?: string, size?: string) => boolean;
   addComboToCart: (opts: {
     comboBoxId:    number;
     comboBoxName:  string;
@@ -155,7 +157,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [products]);
 
-  const addToCart = (product: Product, variantId?: string): boolean => {
+  const addToCart = (product: Product, variantId?: string, size?: string): boolean => {
     const variant = variantId
       ? product.variants?.find((v) => v.id === variantId)
       : undefined;
@@ -163,7 +165,10 @@ export function CartProvider({ children }: { children: ReactNode }) {
 
     let hitLimit = false;
     setCart((prev) => {
-      const key = variantId ? `${product.id}__${variantId}` : String(product.id);
+      const key = (() => {
+        const base = variantId ? `${product.id}__${variantId}` : String(product.id);
+        return size ? `${base}__${size}` : base;
+      })();
       const existing = prev.find((i) => i.itemType !== "combo" && cartItemKey(i) === key);
       if (existing) {
         if (existing.quantity >= availableStock) { hitLimit = true; return prev; }
@@ -180,6 +185,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
         variantId: variant?.id,
         variantLabel: variant?.label,
         variantImage: variant?.images?.[0],
+        selectedSize: size,
       };
       return [...prev, newItem];
     });

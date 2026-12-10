@@ -299,11 +299,39 @@ export function ProductDetailPage({ productId }: { productId: number }) {
   const rawImages = rawVariantImages ?? rawBaseImages;
   const images    = rawImages.map((u) => imgUrl(u, "full"));
 
-  // Current cart quantity for this product/variant
-  const cartKey = selectedVariantId && selectedVariantId !== "__base"
-    ? `${productId}__${selectedVariantId}` : String(productId);
+  // ── Size state — per variant (Option B) ──────────────────────
+  // Sizes come from: selected variant's sizes[] → fallback to product.sizes[]
+  const availableSizes: string[] = (() => {
+    if (selectedVariant && selectedVariant.id !== "__base" && selectedVariant.sizes?.length) {
+      return selectedVariant.sizes;
+    }
+    return product?.sizes ?? [];
+  })();
+  const hasSizes = availableSizes.length > 0;
+  const [selectedSize, setSelectedSize] = useState<string | undefined>(undefined);
+
+  // Reset size when variant changes
+  useEffect(() => {
+    setSelectedSize(undefined);
+  }, [selectedVariantId]);
+
+  // Auto-select if only one size
+  useEffect(() => {
+    if (availableSizes.length === 1) setSelectedSize(availableSizes[0]);
+  }, [availableSizes.join(",")]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Block add to cart if sizes available but none selected
+  const sizeRequired = hasSizes && !selectedSize;
+
+  // Current cart quantity for this product/variant/size
+  const cartKey = (() => {
+    const base = selectedVariantId && selectedVariantId !== "__base"
+      ? `${productId}__${selectedVariantId}` : String(productId);
+    return selectedSize ? `${base}__${selectedSize}` : base;
+  })();
   const cartQty = cart.find((i) => {
-    const k = i.variantId ? `${i.product.id}__${i.variantId}` : String(i.product.id);
+    const base = i.variantId ? `${i.product.id}__${i.variantId}` : String(i.product.id);
+    const k = i.selectedSize ? `${base}__${i.selectedSize}` : base;
     return k === cartKey;
   })?.quantity ?? 0;
 
@@ -381,8 +409,9 @@ export function ProductDetailPage({ productId }: { productId: number }) {
   // ── Cart actions ──────────────────────────────────────────────
   const handleAddToCart = () => {
     if (!product || outOfStock) return;
+    if (sizeRequired) { setStockMsg(true); if (stockTimer.current) clearTimeout(stockTimer.current); stockTimer.current = setTimeout(() => setStockMsg(false), 2500); return; }
     const varId = selectedVariantId === "__base" ? undefined : selectedVariantId;
-    const added = addToCart(product, varId);
+    const added = addToCart(product, varId, selectedSize);
     if (added) {
       setAddedFeedback(true);
       setTimeout(() => setAddedFeedback(false), 1800);
@@ -395,8 +424,9 @@ export function ProductDetailPage({ productId }: { productId: number }) {
 
   const handleBuyNow = () => {
     if (!product || outOfStock) return;
+    if (sizeRequired) { setStockMsg(true); if (stockTimer.current) clearTimeout(stockTimer.current); stockTimer.current = setTimeout(() => setStockMsg(false), 2500); return; }
     const varId = selectedVariantId === "__base" ? undefined : selectedVariantId;
-    addToCart(product, varId);
+    addToCart(product, varId, selectedSize);
     setIsCartOpen(true);
   };
 
@@ -605,15 +635,33 @@ export function ProductDetailPage({ productId }: { productId: number }) {
               </button>
             </div>
 
-            {/* Sizes */}
-            {product.sizes && product.sizes.length > 0 && (
-              <div className="flex flex-wrap items-center gap-2">
-                <span className="text-xs font-semibold text-gray-500 uppercase tracking-wide">Size:</span>
-                {product.sizes.map((s) => (
-                  <span key={s} className="text-xs font-semibold px-3 py-1 rounded-full bg-gray-100 text-gray-700 border border-gray-200">
-                    {s}
-                  </span>
-                ))}
+            {/* Sizes — per-variant interactive selector */}
+            {hasSizes && (
+              <div>
+                <p className="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-2.5">
+                  Selected Size:&nbsp;
+                  {selectedSize
+                    ? <span className="text-[#9B6FD1] normal-case font-bold">{selectedSize}</span>
+                    : <span className="text-red-400 normal-case font-normal">— Please select</span>}
+                </p>
+                <div className="flex flex-wrap gap-2">
+                  {availableSizes.map((s) => {
+                    const isSelected = selectedSize === s;
+                    return (
+                      <button
+                        key={s}
+                        onClick={() => setSelectedSize(isSelected ? undefined : s)}
+                        className={`min-w-[2.75rem] px-3 py-2 rounded-xl text-sm font-semibold border-2 transition-all duration-150 ${
+                          isSelected
+                            ? "bg-[#9B6FD1] border-[#9B6FD1] text-white shadow-md shadow-[#9B6FD1]/25"
+                            : "bg-white border-gray-200 text-gray-700 hover:border-[#9B6FD1]/60 hover:text-[#9B6FD1]"
+                        }`}
+                      >
+                        {s}
+                      </button>
+                    );
+                  })}
+                </div>
               </div>
             )}
 
@@ -729,7 +777,7 @@ export function ProductDetailPage({ productId }: { productId: number }) {
 
             {stockMsg && (
               <p className="text-xs text-amber-600 font-medium text-center">
-                Max {displayStock} in stock — can't add more
+                {sizeRequired ? "Please select a size first" : `Max ${displayStock} in stock — can't add more`}
               </p>
             )}
           </div>

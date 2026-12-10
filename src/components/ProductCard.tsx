@@ -1,4 +1,4 @@
-import { useState, useRef } from "react";
+import { useState, useRef, useEffect } from "react";
 import { useLocation } from "wouter";
 import { ChevronLeft, ChevronRight, Minus, Plus } from "lucide-react";
 import { Product, variantCover } from "../data/products";
@@ -65,7 +65,9 @@ export function ProductCard({ product, index, view = "grid" }: ProductCardProps)
   // Add to Cart — use selected variant directly, no modal needed
   const handleAddToCart = () => {
     const varId = selectedVariantId === "__base" ? undefined : selectedVariantId;
-    const added = addToCart(product, varId);
+    // If sizes exist but none selected, open detail page instead
+    if (hasSizes && !selectedSize) { navigate(`/product/${product.id}`); return; }
+    const added = addToCart(product, varId, selectedSize);
     if (!added) {
       setStockMsg(true);
       if (stockMsgTimer.current) clearTimeout(stockMsgTimer.current);
@@ -75,7 +77,8 @@ export function ProductCard({ product, index, view = "grid" }: ProductCardProps)
 
   const handleBuyNow = () => {
     const varId = selectedVariantId === "__base" ? undefined : selectedVariantId;
-    addToCart(product, varId);
+    if (hasSizes && !selectedSize) { navigate(`/product/${product.id}`); return; }
+    addToCart(product, varId, selectedSize);
     setIsCartOpen(true);
   };
 
@@ -87,6 +90,22 @@ export function ProductCard({ product, index, view = "grid" }: ProductCardProps)
       varId ? `${i.product.id}__${i.variantId}` === key : String(i.product.id) === key && !i.variantId
     ))?.quantity ?? 0;
   })();
+
+  // ── Size state — per variant ──────────────────────────────────
+  const availableSizes: string[] = (() => {
+    if (selectedVariant && selectedVariant.id !== "__base" && selectedVariant.sizes?.length)
+      return selectedVariant.sizes;
+    return product.sizes ?? [];
+  })();
+  const hasSizes = availableSizes.length > 0;
+  const [selectedSize, setSelectedSize] = useState<string | undefined>(
+    availableSizes.length === 1 ? availableSizes[0] : undefined
+  );
+
+  // Reset size when variant changes
+  useEffect(() => {
+    setSelectedSize(availableSizes.length === 1 ? availableSizes[0] : undefined);
+  }, [selectedVariantId]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // ── Swipe state (list view) ──────────────────────────────────
   const dragStartX = useRef<number | null>(null);
@@ -297,20 +316,11 @@ export function ProductCard({ product, index, view = "grid" }: ProductCardProps)
           <div className="p-4 flex flex-col gap-3">
             <div>
               <h3 className="font-serif text-gray-900 text-base leading-snug">{product.name}</h3>
-              {product.sizes && product.sizes.length > 0 && (
-                <div className="flex flex-wrap gap-1 mt-1">
-                  {product.sizes.map((s) => (
-                    <span key={s} className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-gray-100 text-gray-500 border border-gray-200">
-                      {s}
-                    </span>
-                  ))}
-                </div>
-              )}
               <div className="flex items-center gap-2 mt-1">
                 <span className="text-lg font-bold text-gray-900">₹{product.price}</span>
                 {product.originalPrice > product.price && <span className="text-sm text-gray-400 line-through">₹{product.originalPrice}</span>}
               </div>
-              {/* Variant pills — list view */}
+              {/* Variant color swatches */}
               {hasVariants && (() => {
                 const inStockVariants = allVariants.filter((v) => v.stock > 0);
                 return (
@@ -334,9 +344,29 @@ export function ProductCard({ product, index, view = "grid" }: ProductCardProps)
                   </div>
                 );
               })()}
+              {/* Size pills — interactive */}
+              {hasSizes && (
+                <div className="flex flex-wrap gap-1.5 mt-2" onClick={(e) => e.stopPropagation()}>
+                  {availableSizes.map((s) => (
+                    <button
+                      key={s}
+                      onClick={(e) => { e.stopPropagation(); setSelectedSize(selectedSize === s ? undefined : s); }}
+                      className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold border transition-all ${
+                        selectedSize === s
+                          ? "bg-[#9B6FD1] border-[#9B6FD1] text-white"
+                          : "bg-white border-gray-200 text-gray-600 hover:border-[#9B6FD1]/60"
+                      }`}
+                    >
+                      {s}
+                    </button>
+                  ))}
+                </div>
+              )}
             </div>
             <div className="grid grid-cols-2 gap-2">
-              <Button variant="outline" className="border-[#9B6FD1] text-[#9B6FD1] hover:bg-[#9B6FD1]/5 rounded-full text-sm disabled:opacity-40" onClick={handleAddToCart} disabled={outOfStock} data-testid={`btn-add-to-cart-${product.id}`}>Add to Cart</Button>
+              <Button variant="outline" className="border-[#9B6FD1] text-[#9B6FD1] hover:bg-[#9B6FD1]/5 rounded-full text-sm disabled:opacity-40" onClick={handleAddToCart} disabled={outOfStock} data-testid={`btn-add-to-cart-${product.id}`}>
+                {hasSizes && !selectedSize ? "Select Size" : "Add to Cart"}
+              </Button>
               <Button className="bg-[#9B6FD1] hover:bg-[#8a5fc0] text-white rounded-full text-sm shadow-md disabled:opacity-40" onClick={handleBuyNow} disabled={outOfStock} data-testid={`btn-buy-now-${product.id}`}>Buy Now</Button>
             </div>
             {stockMsg && (

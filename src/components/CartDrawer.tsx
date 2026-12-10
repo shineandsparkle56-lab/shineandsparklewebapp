@@ -325,7 +325,8 @@ export function CartDrawer() {
         const variant = i.variantId ? i.product.variants?.find((v) => v.id === i.variantId) : undefined;
         const price = (variant?.price ?? i.product.price) * i.quantity;
         const variantStr = i.variantLabel ? ` (${i.variantLabel})` : "";
-        return `${i.product.name}${variantStr} x${i.quantity} - Rs. ${price}`;
+        const sizeStr = i.selectedSize ? ` [Size: ${i.selectedSize}]` : "";
+        return `${i.product.name}${variantStr}${sizeStr} x${i.quantity} - Rs. ${price}`;
       })
       .join("\n");
     const shippingLine = shipping?.serviceable
@@ -400,6 +401,7 @@ export function CartDrawer() {
             quantity: item.quantity,
             variant_id: item.variantId ?? null,
             variant_label: item.variantLabel ?? null,
+            selected_size: item.selectedSize ?? null,
           };
         }),
         subtotal,
@@ -604,6 +606,11 @@ export function CartDrawer() {
                                   {item.variantLabel && (
                                     <span className="inline-block text-[10px] font-semibold text-[#9B6FD1] bg-[#F3EEFB] border border-[#9B6FD1]/20 px-2 py-0.5 rounded-full mt-0.5">
                                       {item.variantLabel}
+                                    </span>
+                                  )}
+                                  {item.selectedSize && (
+                                    <span className="inline-block text-[10px] font-semibold text-gray-600 bg-gray-100 border border-gray-200 px-2 py-0.5 rounded-full mt-0.5 ml-1">
+                                      Size: {item.selectedSize}
                                     </span>
                                   )}
                                   <p className="text-xs text-gray-400 mt-0.5 capitalize">{item.product.category}</p>
