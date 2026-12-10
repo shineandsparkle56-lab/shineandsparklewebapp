@@ -483,7 +483,7 @@ const EMPTY_FORM = {
 };
 const BATCH_SIZE = 10;
 
-export function ProductsTab() {
+export function ProductsTab({ viewOnly = false }: { viewOnly?: boolean }) {
   const { products, addProduct, deleteProduct, updateStock, updateHidden, loading, error } = useProducts();
   const { categories } = useCategories();
   const toast = useToast();
@@ -787,6 +787,7 @@ export function ProductsTab() {
   return (
     <>
       {/* ── Add Product ── */}
+      {!viewOnly && (
       <div className="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
         <button
           type="button"
@@ -1173,6 +1174,7 @@ export function ProductsTab() {
           )}
         </AnimatePresence>
       </div>
+      )} {/* end !viewOnly */}
 
       {/* ── Product List ── */}
       <div className="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
@@ -1293,7 +1295,7 @@ export function ProductsTab() {
                           <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full shrink-0 ${totalStk === 0 ? "bg-red-100 text-red-600" : "bg-green-100 text-green-700"}`}>
                             {totalStk === 0 ? "OUT" : `${totalStk} in stock`}
                           </span>
-                          {p.variants?.length ? (
+                          {!viewOnly && (p.variants?.length ? (
                             <span className="text-[10px] text-gray-400 truncate">{p.stock} base + {variantStock} var</span>
                           ) : (
                             <div className="flex items-center gap-0.5 bg-gray-50 border border-gray-200 rounded-lg px-1.5 py-0.5">
@@ -1303,7 +1305,7 @@ export function ProductsTab() {
                               <button type="button" onClick={() => updateStock(p.id, p.stock + 1)}
                                 className="w-5 h-5 flex items-center justify-center rounded hover:bg-[#F3EEFB] text-gray-400 hover:text-[#9B6FD1] transition-colors"><Plus className="w-3 h-3" /></button>
                             </div>
-                          )}
+                          ))}
                         </>
                       );
                     })()}
@@ -1311,13 +1313,15 @@ export function ProductsTab() {
 
                   {/* Action buttons — compact, right-aligned */}
                   <div className="flex items-center gap-0.5 shrink-0">
-                    <button
-                      onClick={async () => { try { await updateHidden(p.id, !p.is_hidden); } catch { toast.show("Failed to update visibility", "error"); } }}
-                      className={`w-8 h-8 flex items-center justify-center rounded-lg transition-colors ${p.is_hidden ? "text-amber-400 bg-amber-50 hover:bg-amber-100" : "text-gray-300 hover:text-gray-500 hover:bg-gray-100"}`}
-                      title={p.is_hidden ? "Hidden — tap to show" : "Visible — tap to hide"}
-                    >
-                      {p.is_hidden ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-                    </button>
+                    {!viewOnly && (
+                      <button
+                        onClick={async () => { try { await updateHidden(p.id, !p.is_hidden); } catch { toast.show("Failed to update visibility", "error"); } }}
+                        className={`w-8 h-8 flex items-center justify-center rounded-lg transition-colors ${p.is_hidden ? "text-amber-400 bg-amber-50 hover:bg-amber-100" : "text-gray-300 hover:text-gray-500 hover:bg-gray-100"}`}
+                        title={p.is_hidden ? "Hidden — tap to show" : "Visible — tap to hide"}
+                      >
+                        {p.is_hidden ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                      </button>
+                    )}
                     <button
                       onClick={() => handleGenerateStory(p)}
                       disabled={storyProductId === p.id}
@@ -1330,8 +1334,12 @@ export function ProductsTab() {
                       className="w-8 h-8 flex items-center justify-center rounded-lg text-gray-300 hover:text-emerald-500 hover:bg-emerald-50 transition-colors disabled:opacity-50" title="Download post images">
                       {downloadingProductId === p.id ? <Loader2 className="w-4 h-4 animate-spin" /> : <Download className="w-4 h-4" />}
                     </button>
-                    <button onClick={() => setEditProduct(p)} className="w-8 h-8 flex items-center justify-center rounded-lg text-gray-300 hover:text-[#9B6FD1] hover:bg-[#F3EEFB] transition-colors" title="Edit"><Pencil className="w-4 h-4" /></button>
-                    <button onClick={() => setDeleteId(p.id)} className="w-8 h-8 flex items-center justify-center rounded-lg text-gray-300 hover:text-red-400 hover:bg-red-50 transition-colors" title="Delete"><Trash2 className="w-4 h-4" /></button>
+                    {!viewOnly && (
+                      <>
+                        <button onClick={() => setEditProduct(p)} className="w-8 h-8 flex items-center justify-center rounded-lg text-gray-300 hover:text-[#9B6FD1] hover:bg-[#F3EEFB] transition-colors" title="Edit"><Pencil className="w-4 h-4" /></button>
+                        <button onClick={() => setDeleteId(p.id)} className="w-8 h-8 flex items-center justify-center rounded-lg text-gray-300 hover:text-red-400 hover:bg-red-50 transition-colors" title="Delete"><Trash2 className="w-4 h-4" /></button>
+                      </>
+                    )}
                   </div>
                 </div>
               </div>
