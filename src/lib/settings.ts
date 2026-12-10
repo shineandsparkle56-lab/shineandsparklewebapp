@@ -29,7 +29,8 @@ export type AppSettingKey =
   | "biz_invoice_prefix"   // e.g. "shine" → shine00001
   | "biz_default_hsn"      // default HSN for all products (e.g. "7113")
   | "biz_default_gst_rate" // default GST rate % (e.g. "3")
-  | "biz_signature_url";   // uploaded signature image URL
+  | "biz_signature_url"    // uploaded signature image URL
+  | "download_show_price"; // "true" | "false" — show price banner on downloaded images
 
 export interface LocalDeliveryZone {
   pincode: string;

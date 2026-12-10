@@ -16,6 +16,7 @@ interface Settings {
   waTplDelayed: string;
   waTplFeedback: string;
   waTplThankYou: string;
+  downloadShowPrice: boolean;  // show price banner on downloaded product images
 }
 
 interface UseSettingsReturn extends Settings {
@@ -34,6 +35,7 @@ interface UseSettingsReturn extends Settings {
   setWaTplDelayed: (tpl: string) => Promise<void>;
   setWaTplFeedback: (tpl: string) => Promise<void>;
   setWaTplThankYou: (tpl: string) => Promise<void>;
+  setDownloadShowPrice: (show: boolean) => Promise<void>;
 }
 
 export function useSettings(): UseSettingsReturn {
@@ -52,6 +54,7 @@ export function useSettings(): UseSettingsReturn {
   const [waTplDelayed,        setWaTplDelayedState]        = useState(DEFAULT_WA_TEMPLATES.delayed);
   const [waTplFeedback,       setWaTplFeedbackState]       = useState(DEFAULT_WA_TEMPLATES.feedback);
   const [waTplThankYou,       setWaTplThankYouState]       = useState(DEFAULT_WA_TEMPLATES.thank_you);
+  const [downloadShowPrice,   setDownloadShowPriceState]   = useState(true); // default ON
 
   useEffect(() => {
     Promise.all([
@@ -69,8 +72,9 @@ export function useSettings(): UseSettingsReturn {
       getSetting("whatsapp_tpl_delayed"),
       getSetting("whatsapp_tpl_feedback"),
       getSetting("whatsapp_tpl_thank_you"),
+      getSetting("download_show_price"),
     ]).then(([cod, allImg, minOrder, minWd, pickupLocation, pickupPins, localZones, tyCard, refCard,
-              waTpl1, waTpl2, waTpl3, waTpl4, waTpl5]) => {
+              waTpl1, waTpl2, waTpl3, waTpl4, waTpl5, dlShowPrice]) => {
       if (cod !== null) setCodEnabledState(cod === "true");
       if (allImg !== null && allImg !== "") setAllCategoryImageState(allImg);
       if (minOrder !== null) setMinOrderValueState(parseInt(minOrder, 10) || 0);
@@ -94,6 +98,7 @@ export function useSettings(): UseSettingsReturn {
       }
       if (tyCard !== null && tyCard !== "") setThankYouCardUrlState(tyCard);
       if (refCard !== null && refCard !== "") setReferralCardUrlState(refCard);
+      if (dlShowPrice !== null) setDownloadShowPriceState(dlShowPrice !== "false");
       if (waTpl1 !== null && waTpl1 !== "") setWaTplOutForDeliveryState(waTpl1);
       if (waTpl2 !== null && waTpl2 !== "") setWaTplDispatchedState(waTpl2);
       if (waTpl3 !== null && waTpl3 !== "") setWaTplDelayedState(waTpl3);
@@ -169,6 +174,11 @@ export function useSettings(): UseSettingsReturn {
     await setSetting("whatsapp_tpl_thank_you", tpl);
   };
 
+  const setDownloadShowPrice = async (show: boolean) => {
+    setDownloadShowPriceState(show);
+    await setSetting("download_show_price", String(show));
+  };
+
   return {
     codEnabled,
     allCategoryImage,
@@ -184,6 +194,7 @@ export function useSettings(): UseSettingsReturn {
     waTplDelayed,
     waTplFeedback,
     waTplThankYou,
+    downloadShowPrice,
     loading,
     setCodEnabled,
     setAllCategoryImage,
@@ -199,5 +210,6 @@ export function useSettings(): UseSettingsReturn {
     setWaTplDelayed,
     setWaTplFeedback,
     setWaTplThankYou,
+    setDownloadShowPrice,
   };
 }

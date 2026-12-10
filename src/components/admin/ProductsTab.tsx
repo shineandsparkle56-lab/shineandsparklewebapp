@@ -11,6 +11,7 @@ import { Product } from "../../data/products";
 import type { ProductVariant } from "../../data/products";
 import { DraggableImageGrid } from "../ui/DraggableImageGrid";
 import { useImageItems } from "../../hooks/useImageItems";
+import { useSettings } from "../../hooks/useSettings";
 import { useToast } from "../../hooks/useToast";
 import { imgUrl } from "../../lib/imgUrl";
 import { EditProductModal } from "./EditProductModal";
@@ -187,6 +188,22 @@ async function renderWithPriceBanner(img: HTMLImageElement, price: number, scrat
   ctx.font = `700 ${onlySize}px ${family}`; ctx.fillStyle = _rgb(txtColor);
   ctx.fillText(onlyText, startX + priceW, centerY + Math.round(priceSize * 0.14));
 
+  return canvas.toDataURL("image/jpeg", 0.95);
+}
+
+/**
+ * Render a clean product image (1080×1080 square) WITHOUT any price banner.
+ * Used when downloadShowPrice setting is OFF.
+ */
+async function renderCleanImage(img: HTMLImageElement): Promise<string> {
+  const SIZE   = OVERLAY_SIZE;
+  const canvas = document.createElement("canvas");
+  canvas.width  = SIZE;
+  canvas.height = SIZE;
+  const ctx = canvas.getContext("2d")!;
+  ctx.fillStyle = "#ffffff";
+  ctx.fillRect(0, 0, SIZE, SIZE);
+  drawCover(ctx, img, 0, 0, SIZE, SIZE);
   return canvas.toDataURL("image/jpeg", 0.95);
 }
 
@@ -470,6 +487,7 @@ export function ProductsTab() {
   const { products, addProduct, deleteProduct, updateStock, updateHidden, loading, error } = useProducts();
   const { categories } = useCategories();
   const toast = useToast();
+  const { downloadShowPrice } = useSettings();
   const img = useImageItems(MAX_IMAGES);
   const variantFileRefs = useRef<Record<string, HTMLInputElement | null>>({});
   // 1×1080px scratch canvas for dominant-color sampling during price-banner rendering
@@ -656,9 +674,11 @@ export function ProductsTab() {
         const batchName = batch.folderName.split("/").pop()!;
         await Promise.all(batch.urls.map(async (url, idx) => {
           const imgEl   = await loadImageViaProxy(url);
-          const dataUrl = await renderWithPriceBanner(imgEl, batch.price, scratch);
+          const dataUrl = downloadShowPrice
+            ? await renderWithPriceBanner(imgEl, batch.price, scratch)
+            : await renderCleanImage(imgEl);
           const base64  = dataUrl.split(",")[1];
-          folder.file(`${batchName}-${idx + 1}.jpg`, base64, { base64: true });
+          folder.file(`${batchName}-${idx + 1}.jpeg`, base64, { base64: true });
         }));
       }
 

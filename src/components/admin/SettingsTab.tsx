@@ -34,6 +34,7 @@ export function SettingsTab() {
     waTplDelayed,       setWaTplDelayed,
     waTplFeedback,      setWaTplFeedback,
     waTplThankYou,      setWaTplThankYou,
+    downloadShowPrice,  setDownloadShowPrice,
     loading,
   } = useSettings();
 
@@ -313,6 +314,23 @@ export function SettingsTab() {
             </p>
           </div>
           <Toggle checked={codEnabled} onChange={() => setCodEnabled(!codEnabled)} disabled={loading} />
+        </div>
+
+        {/* ── Product image download — price banner ── */}
+        <div className={`${SECTION} flex items-center justify-between gap-3`}>
+          <div>
+            <p className="text-sm font-semibold text-gray-800">Product Image Download — Price Tag</p>
+            <p className="text-xs text-gray-400 mt-0.5">
+              {downloadShowPrice
+                ? "Price banner shown on downloaded images (₹price ONLY)."
+                : "Images downloaded without price banner — clean product photo."}
+            </p>
+          </div>
+          <Toggle
+            checked={downloadShowPrice}
+            onChange={() => setDownloadShowPrice(!downloadShowPrice)}
+            disabled={loading}
+          />
         </div>
 
         {/* ── Minimum order ── */}
